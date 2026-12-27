@@ -103,8 +103,11 @@ export function normalizeRepositoryInput(input: unknown): {
   let raw = input.trim();
   raw = raw.replace(/^(?:npx|pnpx|bunx)\s+skills\s+add\s+/i, "").trim();
   raw = raw.replace(/\s+--.*$/, "").trim();
+  // Inspect the path before URL parsing can collapse dot segments.
+  if (/(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(raw.split(/[?#]/, 1)[0]))
+    throw Error("Enter owner/repository.");
   const skillsSh =
-    /^https?:\/\/(?:www\.)?skills\.sh\/([a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_-][a-z0-9_.-]{0,99})(?:\/([a-z0-9][a-z0-9-]{0,80}))?\/?(?:[?#].*)?$/i.exec(
+    /^https:\/\/(?:www\.)?skills\.sh\/([a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_-][a-z0-9_.-]{0,99})(?:\/([a-z0-9][a-z0-9-]{0,80}))?\/?(?:[?#].*)?$/i.exec(
       raw,
     );
   if (skillsSh) {
@@ -114,7 +117,7 @@ export function normalizeRepositoryInput(input: unknown): {
     };
   }
   const gh =
-    /^https?:\/\/(?:www\.)?github\.com\/([a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_-][a-z0-9_.-]{0,99}?)(?:\.git)?(?:\/(?:tree|blob)\/[^/]+(?:\/(.+))?)?\/?(?:[?#].*)?$/i.exec(
+    /^https:\/\/(?:www\.)?github\.com\/([a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_-][a-z0-9_.-]{0,99}?)(?:\.git)?(?:\/(?:tree|blob)\/[^/?#]+(?:\/([^?#]+))?)?\/?(?:[?#].*)?$/i.exec(
       raw,
     );
   if (gh) {
@@ -123,10 +126,11 @@ export function normalizeRepositoryInput(input: unknown): {
     return { repository: repo, ...(sub ? { slug: sub.toLowerCase() } : {}) };
   }
   const repository = raw
-    .replace(/^https:\/\/github\.com\//i, "")
     .replace(/\.git$/i, "")
     .replace(/\/$/, "")
     .toLowerCase();
+  if (!/^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_-][a-z0-9_.-]{0,99}$/.test(repository))
+    throw Error("Enter owner/repository.");
   return { repository };
 }
 
